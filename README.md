@@ -143,6 +143,3 @@ Use [Razorpay's test card numbers](https://razorpay.com/docs/payments/payments/t
 
 ---
 
-## 📄 License
-
-MIT — see [LICENSE](LICENSE).
