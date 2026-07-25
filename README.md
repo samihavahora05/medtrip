@@ -4,41 +4,36 @@
 <img src="https://img.shields.io/badge/Laravel-10.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white"/>
 <img src="https://img.shields.io/badge/Payments-Razorpay-0C2451?style=for-the-badge"/>
 <img src="https://img.shields.io/badge/DB-MySQL%20%2F%20SQLite-4479A1?style=for-the-badge&logo=mysql&logoColor=white"/>
-
-<br/><br/>
+<img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge"/>
 
 # 💊 Medtrip
 
-### *An online medicine store built with Laravel — auth, a medicine catalog, cart, orders, and Razorpay payments.*
+### An online medicine store built with Laravel — auth, catalog, cart, orders, and real Razorpay checkout
 
 </div>
 
 ---
 
-## ✨ Features
+## Features
 
 | Feature | Description |
 |---|---|
-| 🔐 **Authentication** | Register/login/logout using Laravel's session-based auth |
+| 🔐 **Authentication** | Register/login/logout using Laravel's built-in session-based auth |
 | 💊 **Medicine Catalog** | Searchable, paginated catalog with per-item stock tracking |
 | 🛒 **Cart** | Session-based cart — add/remove items, stock-aware quantities |
 | 📦 **Orders** | Checkout creates an order tied to the logged-in user |
-| 💳 **Razorpay Payments** | Real checkout flow — creates a Razorpay order, opens the Razorpay widget, and verifies the payment signature server-side before marking an order paid |
-| 🛠️ **Admin Panel** | Admin-only dashboard to add/remove medicines (protected by an `is_admin` flag + middleware) |
+| 💳 **Razorpay Payments** | Real checkout flow — creates a Razorpay order, opens the Razorpay widget, and **verifies the payment signature server-side** before marking an order paid |
+| 🛠️ **Admin Panel** | Admin-only dashboard to add/remove medicines, gated by an `is_admin` flag + custom middleware |
 
----
-
-## 🛠️ Tech Stack
+## Tech Stack
 
 - **Framework:** Laravel 10.x
 - **Language:** PHP 8.1+
-- **Frontend:** Blade templates + Bootstrap 5 (via CDN — no build step required)
+- **Frontend:** Blade templates + Bootstrap 5 (CDN, no build step)
 - **Database:** MySQL (default) or SQLite
 - **Payments:** [Razorpay PHP SDK](https://github.com/razorpay/razorpay-php)
 
----
-
-## 📁 Project Structure
+## Folder Structure
 
 ```
 app/
@@ -50,96 +45,85 @@ app/
 │   ├── OrderController.php         # Checkout + order history
 │   └── PaymentController.php       # Razorpay order creation & signature verification
 ├── Http/Middleware/
-│   └── EnsureUserIsAdmin.php        # Custom 'admin' route middleware
+│   └── EnsureUserIsAdmin.php       # Custom 'admin' route middleware
 └── Models/
-    ├── Medicine.php
+    ├── Medicine.php                # name, description, price, stock
     ├── Order.php
-    └── User.php                     # is_admin flag + orders() relation
+    └── User.php                    # is_admin flag + orders() relation
 
-database/migrations/                 # users, medicines, orders
-database/seeders/DatabaseSeeder.php  # Seeds an admin user, a customer, and sample medicines
-
-resources/views/
-├── layouts/                         # app.blade.php, nav.blade.php
-├── auth/                            # login.blade.php, register.blade.php
-├── medicines/                       # index, show, create
-├── cart/show.blade.php
-├── orders/                          # index.blade.php, payment.blade.php (Razorpay checkout)
-└── admin/dashboard.blade.php
-
-routes/web.php                       # All routes, grouped by guest / auth / admin
+database/
+├── migrations/                     # users, medicines, orders
+└── seeders/DatabaseSeeder.php      # Seeds an admin user, a customer, and sample medicines
 ```
 
----
+## API / Routes
 
-## 🚀 Getting Started
+All routes are session-authenticated web routes (not a separate REST API). Full list from `routes/web.php`:
 
-### Prerequisites
+| Method | Route | Controller@method | Auth required |
+|---|---|---|---|
+| GET | `/` | `HomeController@index` | No |
+| GET | `/medicines` | `MedicineController@index` | No |
+| GET | `/medicines/{medicine}` | `MedicineController@show` | No |
+| GET/POST | `/register` | `RegisteredUserController` | Guest only |
+| GET/POST | `/login` | `AuthenticatedSessionController` | Guest only |
+| POST | `/logout` | `AuthenticatedSessionController@destroy` | Yes |
+| GET | `/cart` | `CartController@show` | Yes |
+| POST | `/cart/add/{id}` | `CartController@add` | Yes |
+| POST | `/cart/remove/{id}` | `CartController@remove` | Yes |
+| POST | `/checkout` | `OrderController@checkout` | Yes |
+| GET | `/orders` | `OrderController@index` | Yes |
+| GET | `/payment/{order}` | `PaymentController@show` | Yes |
+| POST | `/payment/callback` | `PaymentController@callback` | Yes |
+| GET | `/admin` | `MedicineController@dashboard` | Yes + `is_admin` |
+| GET/POST | `/admin/medicines/create` \| `/admin/medicines` | `MedicineController@create` \| `@store` | Yes + `is_admin` |
+| DELETE | `/admin/medicines/{medicine}` | `MedicineController@destroy` | Yes + `is_admin` |
 
-- PHP 8.1+
-- Composer
-- MySQL (or SQLite for a zero-config local setup)
-- A free [Razorpay](https://dashboard.razorpay.com/signup) account for test API keys
+## Installation
 
-### Installation
+**Prerequisites:** PHP 8.1+, Composer, MySQL (or SQLite for a zero-config setup)
 
 ```bash
 git clone https://github.com/samihavahora05/medtrip.git
 cd medtrip
 
 composer install
-
 cp .env.example .env
 php artisan key:generate
 ```
 
-### Database setup
-
-**Option A — MySQL** (default in `.env.example`): create a database named `medtrip` and set `DB_USERNAME` / `DB_PASSWORD` in `.env`.
-
-**Option B — SQLite** (fastest for local testing):
+Configure your database in `.env` — either MySQL:
+```env
+DB_CONNECTION=mysql
+DB_DATABASE=medtrip
+DB_USERNAME=root
+DB_PASSWORD=
+```
+or SQLite for zero-config local dev:
 ```bash
 touch database/database.sqlite
+# then set DB_CONNECTION=sqlite in .env
 ```
-then set `DB_CONNECTION=sqlite` in `.env`.
 
-Run migrations and seed sample data:
+Add your [Razorpay test keys](https://dashboard.razorpay.com/app/keys) to `.env`:
+```env
+RAZORPAY_KEY=rzp_test_your_key_here
+RAZORPAY_SECRET=your_test_secret_here
+```
+
+Run migrations and seed sample data (admin user, customer, sample medicines):
 ```bash
 php artisan migrate --seed
-```
-
-This creates:
-- Admin login: `admin@medtrip.test` / `password`
-- Customer login: `customer@medtrip.test` / `password`
-- 6 sample medicines in the catalog
-
-### Razorpay setup
-
-1. Sign up at [dashboard.razorpay.com](https://dashboard.razorpay.com/signup) and grab your **test mode** API keys
-2. Add them to `.env`:
-   ```
-   RAZORPAY_KEY=rzp_test_xxxxxxxxxxxx
-   RAZORPAY_SECRET=your_test_secret
-   ```
-
-### Run it
-
-```bash
 php artisan serve
 ```
 
-Visit **http://localhost:8000** 🎉
+## Future Improvements
 
----
+- [ ] Convert to a proper REST API (Sanctum tokens) so a separate frontend (React/Vue) could consume it
+- [ ] Add automated feature tests for checkout and payment verification flows
+- [ ] Add order status transitions (pending → shipped → delivered) instead of a single paid flag
+- [ ] Move medicine images out of hardcoded paths into proper file storage
 
-## 💳 How checkout works
+## License
 
-1. User adds medicines to their cart (`CartController`)
-2. On checkout, an `Order` is created with `payment_status = pending` (`OrderController::checkout`)
-3. User is redirected to `/payment/{order}`, which creates a Razorpay order via the API and renders the Razorpay checkout widget (`PaymentController::show`)
-4. After payment, Razorpay returns a signed response to `/payment/callback`, which is verified server-side using `razorpay/razorpay`'s `verifyPaymentSignature()` before the order is marked `paid` (`PaymentController::callback`)
-
-Use [Razorpay's test card numbers](https://razorpay.com/docs/payments/payments/test-card-upi-details/) to simulate a full payment in test mode.
-
----
-
+MIT — see [LICENSE](LICENSE).
